@@ -1296,7 +1296,7 @@ function rememberWorkout(id) {
 
 function lastSetMarkup(row) {
   const option = currentVariant(row);
-  const latest = journal.lifts[row.id + ':' + option.id]?.at(-1);
+  const latest = exerciseHistory(option.id).at(-1);
   if (!latest) return '';
   return `${uiIcon('clock')}<span>אחרון ${setsText(latest)} ${loadSpec(option.id).axis}</span>`;
 }
@@ -1457,7 +1457,7 @@ const demoVideos = {
   highCableCurlNew:"PmKWmG3ZrYE",
   lyingCableCurlNew:"khyjpRPUEB0",
   lyingCableTriNew:"SzQ9_1fwVZ0",
-  inclineCableTriNew:"SeLB9dFAl1M",
+  inclineCableTriNew:"DBiWdDx99ms",
   lowCableTriNew:"fCvAFnB1TuY",
   cableWristNew:"WVAaKJvToe0",
   cableReverseNew:"OdDUPN0JBBY",
@@ -1524,7 +1524,7 @@ const demoVideos = {
   legExtension:'4bSCM9_0u6A',
   lyingCurl:'jxctD6fL_FQ',
   seatedCurl:'t9sTSr-JYSs',
-  rdl:'oQwnGfZFfzw',
+  rdl:'V8Hdl1FiNt4',
   calfSmith:'Si2z1bf4_IQ',
   slightSmith:'yFQshytandQ',
   closePull:'ecRF8ERf2q4',
@@ -1860,6 +1860,17 @@ function setsOn(key,date) {
   return setsOf(journal.lifts[key]?.find(r => r.date === date));
 }
 
+// Keep records in their original workout slots while sharing prior performance by exercise.
+function exerciseHistory(optionId) {
+  const canonical = id => id === 'straightPushdown' ? 'barDown' : id;
+  const days = new Map();
+  for (const [key,records] of Object.entries(journal.lifts)) {
+    if (canonical(key.split(':')[1]) !== canonical(optionId)) continue;
+    for (const record of records) days.set(record.date,[...(days.get(record.date) ?? []),...setsOf(record)]);
+  }
+  return [...days.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([date,sets]) => liftRecord(date,sets,optionId));
+}
+
 // Sets logged on `date` across every variant of a program row.
 function rowSetsOn(row,date) {
   return row.variants.flatMap(option => setsOn(row.id+':'+option.id,date));
@@ -1953,11 +1964,11 @@ function loadFormMarkup(row,option,date) {
   const key = row.id+':'+option.id;
   const records = journal.lifts[key] ?? [];
   const done = setsOf(records.find(r => r.date === date));
-  const previous = records.filter(r => r.date < date).at(-1);
-  const guess = nextSetGuess(records,date);
+  const previous = exerciseHistory(option.id).filter(r => r.date < date).at(-1);
+  const guess = nextSetGuess([...(previous ? [previous] : []),...(done.length ? [{date,sets:done}] : [])],date);
   const spec = loadSpec(option.id);
   return `<form class="tracking-form" data-log-load="${key}">
-    <div class="form-heading"><h3>סטים · <bdi>${done.length}/${row.sets}</bdi></h3>${records.length ? `<button type="button" class="text-button" data-progress-key="${key}">היסטוריה</button>` : ''}</div>
+    <div class="form-heading"><h3>סטים · <bdi>${done.length}/${row.sets}</bdi></h3>${exerciseHistory(option.id).length ? `<button type="button" class="text-button" data-progress-key="${key}">היסטוריה</button>` : ''}</div>
     ${previous ? `<p class="saved-detail">פעם שעברה (${displayDate(previous.date)}): ${setsText(previous)} ${spec.axis}</p>` : ''}
     ${done.length ? `<ol class="set-list">${done.map((set,i) => `<li><span>סט ${i+1}</span>
       <bdi dir="ltr">${formatNumber.format(set.weight)}${set.reps ? ' × ' + set.reps : ''}</bdi>
@@ -2020,6 +2031,8 @@ function workoutHistory() {
 
 function progressMarkup() {
   const loggedKeys = [...validLifts.keys()].filter(key => journal.lifts[key]?.length);
+  const requested = validLifts.get(progressKey);
+  if (requested && !loggedKeys.includes(progressKey) && exerciseHistory(requested.option.id).length) loggedKeys.push(progressKey);
   if (!loggedKeys.includes(progressKey)) progressKey = loggedKeys[0] ?? '';
   const body = journal.body;
   const current = body.at(-1);
@@ -2029,7 +2042,7 @@ function progressMarkup() {
       `<option value="${key}" ${key === progressKey ? 'selected' : ''}>${validLifts.get(key).option.name}</option>`).join('')}</optgroup>` : '';
   }).join('');
   const selected = validLifts.get(progressKey);
-  const records = selected ? journal.lifts[progressKey] : [];
+  const records = selected ? exerciseHistory(selected.option.id) : [];
   const spec = selected ? loadSpec(selected.option.id) : null;
   const sessions = Object.values(journal.lifts).reduce((sum,list)=>sum+list.length,0);
   const workoutSessions = workoutHistory();

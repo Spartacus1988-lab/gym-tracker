@@ -25,7 +25,7 @@ function boot(store, {broken = false} = {}) {
   vm.createContext(ctx);
   vm.runInContext(script + `;globalThis.T = {saveJournal, normalizeJournal, withSet, withoutSet, nextSetGuess,
     restSeconds, rowsById, workoutsById, isPersonalBest, sessionVolume, previousSessionDate, rowSetsOn,
-    backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, adoptCatalogOption, catalog, catalogCard, setReference(id) { referenceRow = id; }, workoutHistory, progressMarkup, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
+    backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, adoptCatalogOption, catalog, catalogCard, setReference(id) { referenceRow = id; }, workoutHistory, progressMarkup, exerciseHistory, loadFormMarkup, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
   return ctx.T;
 }
 
@@ -138,6 +138,32 @@ assert.equal(saveHeight(boot({}, {broken: true})), false);
 const app = boot({});
 const plain = value => JSON.parse(JSON.stringify(value)); // vm objects -> comparable plain objects
 const D1 = '2026-11-20', D2 = '2026-11-24';
+
+// A repeated exercise retains its prior sets across different workout slots.
+{
+  const store = {};
+  const a = boot(store);
+  const row = a.rowsById.get('incline-curl');
+  const option = a.catalog.get('highCableCurlNew').option;
+  a.adoptCatalogOption(row,a.catalog.get(option.id));
+  a.saveJournal(state => {
+    state.lifts['arms-curl:'+option.id] = a.withSet([],D1,{weight:25,reps:9},option.id);
+  });
+  const html = a.loadFormMarkup(row,option,D2);
+  assert.match(html, /value="25"/);
+  assert.match(html, /value="9"/);
+  assert.match(html, /פעם שעברה/);
+  assert.match(html, /data-progress-key="incline-curl:highCableCurlNew"/);
+  assert.equal(a.exerciseHistory(option.id).length,1);
+  assert.equal(a.journal.lifts[row.id+':'+option.id],undefined);
+  a.saveJournal(state => {
+    state.lifts['rope-extension:straightPushdown'] = a.withSet([],D1,{weight:20,reps:12},'straightPushdown');
+    state.lifts['arms-extension:barDown'] = a.withSet([],D1,{weight:30,reps:8},'barDown');
+  });
+  assert.equal(a.exerciseHistory('barDown')[0].sets.length,2);
+  assert.equal(a.exerciseHistory('machinePreacher').length,0);
+  assert.equal(a.journal.lifts['arms-curl:'+option.id][0].weight,25);
+}
 
 // Saved sets reconstruct distinct workout sessions, even with alternatives and old unknown records.
 {
