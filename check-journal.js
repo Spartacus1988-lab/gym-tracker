@@ -24,9 +24,48 @@ function boot(store, {broken = false} = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(script + `;globalThis.T = {saveJournal, normalizeJournal, withSet, withoutSet, nextSetGuess,
-    restSeconds, rowsById, workoutsById, isPersonalBest, sessionVolume, previousSessionDate, rowSetsOn,
+    restSeconds, rowsById, workoutsById, isPersonalBest, sessionVolume, previousSessionDate, rowSetsOn, workoutSummaryMarkup, resumeRow, focusActionsMarkup,
     backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, adoptCatalogOption, catalog, catalogCard, setReference(id) { referenceRow = id; }, workoutHistory, progressMarkup, exerciseHistory, loadFormMarkup, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
   return ctx.T;
+}
+
+// Today's workout advances through exercises, including sets logged on alternate variants.
+{
+  const app = boot({});
+  const workout = app.workoutsById.get('push');
+  const [first, second] = workout.rows;
+  const today = app.dateToday();
+  const logSets = (row, count, date = today, variantIndex = 0) => {
+    const option = row.variants[variantIndex];
+    const key = row.id + ':' + option.id;
+    app.saveJournal(state => {
+      for (let i = 0; i < count; i++) {
+        state.lifts[key] = app.withSet(state.lifts[key] ?? [],date,{weight:18,reps:8},option.id);
+      }
+    });
+  };
+  const summary = () => app.workoutSummaryMarkup(workout);
+  const savedFocus = {rowId:first.id,date:today};
+  assert.equal(app.resumeRow(workout,savedFocus)?.id,first.id);
+  assert.equal(app.resumeRow(workout,{...savedFocus,date:'2020-01-01'}),undefined);
+  assert.equal(app.resumeRow(app.workoutsById.get('pull'),savedFocus),undefined);
+  logSets(first, first.sets, '2020-01-01');
+  assert.ok(summary().includes(`data-next-exercise="${first.id}"`));
+  assert.match(summary(), /value="0"/);
+  logSets(first, first.sets - 1);
+  assert.ok(summary().includes(`data-next-exercise="${first.id}"`));
+  assert.equal(app.resumeRow(workout,savedFocus)?.id,first.id);
+  logSets(first, 1, today, 1);
+  assert.match(summary(), /value="1"/);
+  assert.ok(summary().includes(`data-next-exercise="${second.id}"`));
+  assert.equal(app.resumeRow(workout,savedFocus)?.id,second.id);
+  assert.ok(app.focusActionsMarkup(first).includes(`data-focus-row="${second.id}"`));
+  assert.doesNotMatch(summary(), /%/);
+  for (const row of workout.rows.slice(1)) logSets(row, row.sets);
+  assert.ok(summary().includes(`value="${workout.rows.length}"`));
+  assert.doesNotMatch(summary(), /data-next-exercise/);
+  assert.match(app.focusActionsMarkup(first), /data-show-results/);
+  assert.equal(app.resumeRow(workout,savedFocus),undefined);
 }
 
 // Detailed illustrations preserve the muscle target and regional emphasis.

@@ -598,6 +598,92 @@ dialog { max-height:calc(100dvh - 26px); }
   .muscle-illustration { width:100%; }
   .muscle-illustration svg { height:190px; }
 }
+
+/* Workout surfaces prioritize the next action and feedback at a glance. */
+:root {
+  --lime:#d9fa59;
+  --deep:#13231a;
+  --rail:#13231a;
+  --nav-space:calc(76px + env(safe-area-inset-bottom,0px));
+}
+.hero { background:var(--deep); min-height:248px; }
+.hero h1 { font-size:2.75rem; letter-spacing:-.035em; }
+.hero-art img { filter:saturate(.78) contrast(1.1); }
+.hero-art::before { background:linear-gradient(270deg,#13231a 6%,#13231aee 29%,#13231a18 75%); }
+.hero-action,.primary-action { border-color:var(--lime); min-height:48px; }
+.hero-action { box-shadow:none; }
+.mode button { font-size:.8rem; }
+.mode button[aria-pressed="true"] { background:#e0f690; color:var(--deep); }
+.workout-card { min-height:142px; gap:7px; }
+.workout-card .day-tag { font-size:.78rem; }
+.workout-name { font-size:1.38rem; }
+.workout-focus,.workout-action { font-size:.86rem; }
+.workout-action { white-space:normal; }
+.workout-card[data-recent] { border-color:#65836b; }
+.workout-card[data-recent] .day-tag { color:#285746; }
+.exercise:not(.catalog-card,.boot-workout) { border-inline-start:1px solid var(--line); }
+.exercise[open]:not(.catalog-card,.boot-workout) { border-color:#789680; }
+.workout-summary { padding:16px; }
+.workout-summary-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+.workout-summary-heading h2 { margin:0; font-size:1.1rem; }
+.workout-summary-heading span { color:var(--muted); font-size:.88rem; }
+.workout-meter { display:block; width:100%; height:8px; margin-block:10px 12px; appearance:none; border:0; border-radius:8px; overflow:hidden; background:#e4ece0; accent-color:var(--green); }
+.workout-meter::-webkit-progress-bar { background:#e4ece0; }
+.workout-meter::-webkit-progress-value { background:var(--green); }
+.workout-meter::-moz-progress-bar { background:var(--green); }
+.next-exercise { text-align:start; justify-content:space-between; gap:12px; border:1px solid #acbea9; border-radius:10px; background:#f1f7db; color:var(--deep); font:inherit; font-weight:650; padding:8px 12px; min-height:48px; display:flex; align-items:center; width:100%; }
+.next-exercise small { display:block; color:#43553d; font-size:.8rem; font-weight:500; }
+.summary-stats { grid-template-columns:repeat(2,minmax(0,1fr)); margin-block-start:13px; }
+.summary-stats span { font-size:.83rem; }
+.resume-detail { font-size:.85rem; }
+.focus-hero { padding:16px; }
+.focus-position { display:block; margin:0 0 6px; font-size:.9rem; }
+.focused-exercise { padding:14px; }
+.focused-exercise .exercise-head { grid-template-columns:auto minmax(0,1fr) auto; }
+.focused-exercise .exercise-title { margin:0; font-size:1.16rem; }
+.focused-exercise .exercise-body { padding:0; }
+.focused-exercise .tracking-form { margin-block:12px; }
+.focus-actions { display:grid; gap:8px; margin-block:12px; }
+.focus-actions .back { margin:0; }
+.exercise-extra { margin-block-start:12px; }
+.exercise-extra > summary { min-height:44px; padding-block:10px; cursor:pointer; font-weight:650; }
+.inline-trend { margin-block-start:9px; }
+.workout-summary.is-complete { background:#eef7d6; border-color:#a4be78; }
+.completion-action { margin-block-start:12px; }
+@media(max-width:620px) {
+  .focused-exercise .form-fields .primary-action { grid-column:1 / -1; }
+}
+.rest-bar { padding-block-end:13px; overflow:hidden; }
+.rest-meter { position:absolute; inset-inline-start:0; inset-block-end:0; width:100%; height:4px; transform:scaleX(var(--rest-ratio,1)); transform-origin:right; background:var(--lime); }
+html:has(.rest-bar:not([hidden])) { scroll-padding-block-end:calc(var(--nav-space) + 85px); }
+body[data-ready]:has(.rest-bar:not([hidden])) .app-layout { padding-block-end:calc(var(--nav-space) + 76px); }
+@media (min-width:960px) {
+  :root { --nav-space:0px; }
+  .mode button { font-size:.92rem; }
+}
+@media (max-width:550px) {
+  .hero { min-height:205px; }
+  .hero h1 { font-size:2rem; }
+  .hero-copy { max-width:78%; }
+  .hero-art::before { background:linear-gradient(270deg,#13231a 8%,#13231ae8 36%,#13231a40 88%); }
+  .mode button { font-size:.76rem; }
+  .exercise-title { line-height:1.3; }
+}
+@media (max-width:340px) {
+  .hero h1 { font-size:1.75rem; }
+  .workout-focus,.workout-action,.mode button { font-size:.75rem; }
+  .rest-bar { gap:6px; padding-inline:8px; }
+  .rest-bar button { padding-inline:7px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .workout-card,.hero-action,.primary-action,.next-exercise { transition:transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out; }
+  :is(.workout-card,.hero-action,.primary-action,.next-exercise):active { transform:scale(.98); }
+  .rest-meter { transition:transform 220ms linear; }
+}
+@media (hover:hover) {
+  .next-exercise:hover { background:#e8f2c9; border-color:#6c886b; }
+  .mode button[aria-pressed="true"]:hover { background:#d9ee82; }
+}
 </style>
 <!--
 Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik) Rubik-Italic[wght].ttf: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
@@ -1221,6 +1307,7 @@ function currentVariant(row) {
 
 function screenKey() {
   if (screen.mode === 'area') return 'area-' + area;
+  if (screen.mode === 'workout' && screen.focusRow) return 'focus-' + screen.focusRow;
   return screen.mode === 'workout' ? screen.id ?? 'home' : screen.mode;
 }
 
@@ -1231,7 +1318,7 @@ function rememberScroll() {
 function navigate(destination, targetRow) {
   rememberScroll();
   if (targetRow) openedRows.add(targetRow);
-  if (browserHistoryAvailable && (screen.mode !== destination.mode || screen.id !== destination.id)) {
+  if (browserHistoryAvailable && (screen.mode !== destination.mode || screen.id !== destination.id || screen.focusRow !== destination.focusRow)) {
     try {
       history.pushState(destination,'');
     } catch {
@@ -1240,7 +1327,8 @@ function navigate(destination, targetRow) {
   }
   screen = destination;
   if (destination.mode === 'workout' && destination.id) rememberWorkout(destination.id);
-  render(targetRow);
+  if (destination.focusRow) rememberFocusedRow(destination.focusRow);
+  render(targetRow,destination.focusRow && !targetRow ? '.exercise-title' : undefined);
 }
 
 window.addEventListener('popstate', event => {
@@ -1282,11 +1370,35 @@ function uiIcon(name) {
 }
 
 const lastWorkoutStorageKey = 'my-workouts.last-opened.v1';
+const focusStorageKey = 'my-workouts.focus.v1';
 let lastWorkoutId = '';
+let savedFocus;
 try {
   const saved = localStorage.getItem(lastWorkoutStorageKey);
   if (workoutsById.has(saved)) lastWorkoutId = saved;
 } catch {}
+try { savedFocus = JSON.parse(localStorage.getItem(focusStorageKey)); } catch {}
+
+function rememberFocusedRow(rowId) {
+  savedFocus = {rowId,date:dateToday()};
+  try { localStorage.setItem(focusStorageKey,JSON.stringify(savedFocus)); } catch {}
+}
+
+function rowComplete(row,date = dateToday()) {
+  return rowSetsOn(row,date).length >= row.sets;
+}
+
+function nextUnfinishedRow(workout, after) {
+  const start = workout.rows.indexOf(after) + 1;
+  return [...workout.rows.slice(start),...workout.rows.slice(0,start)].find(row => !rowComplete(row));
+}
+
+function resumeRow(workout, focus = savedFocus) {
+  if (focus?.date !== dateToday()) return;
+  const row = rowsById.get(focus.rowId);
+  if (row?.workout !== workout.id) return;
+  return rowComplete(row) ? nextUnfinishedRow(workout,row) : row;
+}
 
 function rememberWorkout(id) {
   if (!workoutsById.has(id)) return;
@@ -1309,21 +1421,23 @@ document.querySelector('[data-home]').addEventListener('click',event => {
 function homeMarkup() {
   const resumes = workoutsById.has(lastWorkoutId);
   const next = workoutsById.get(lastWorkoutId) ?? workouts[0];
+  const resume = resumeRow(next);
   const workoutIcons = {push:'lift',pull:'pull',legs:'legs',upper:'upper'};
   const cards = workouts.map((workout,index) => `
-    <button class="workout-card ${workout.tone}" data-workout="${workout.id}">
+    <button class="workout-card ${workout.tone}" data-workout="${workout.id}"${workout.id === lastWorkoutId ? ' data-recent' : ''}>
       <span class="workout-topline">
         <span class="workout-symbol">${uiIcon(workoutIcons[workout.id])}</span>
-        <span class="day-tag">אימון ${index+1}</span>
+        <span class="day-tag">${workout.id === lastWorkoutId ? 'אימון אחרון' : `אימון ${index+1}`}</span>
       </span>
       <bdi class="workout-name" dir="ltr">${workout.name}</bdi>
       <span class="workout-focus">${workout.short}</span>
       <span class="workout-action"><span>${workout.rows.length} תרגילים</span><span class="enter">${uiIcon('chevron')}</span></span>
     </button>`).join('');
   return `<section class="hero">
-    <div class="hero-copy"><h1>תוכנית האימונים שלי</h1>
+    <div class="hero-copy"><h1>האימונים שלי</h1>
       <p>${workouts.length} אימונים <span aria-hidden="true">·</span> ${rows.length} תרגילים בתוכנית</p>
-      <button type="button" class="hero-action" data-resume-workout="${next.id}">${resumes ? 'להמשיך לאימון' : 'לפתוח אימון'} <bdi>${next.name}</bdi> ${uiIcon('chevron')}</button>
+      <button type="button" class="hero-action" data-resume-workout="${next.id}"${resume ? ` data-resume-row="${resume.id}"` : ''}>${resume ? 'המשך אימון' : resumes ? 'לאימון האחרון' : 'לפתוח אימון'} <bdi>${next.name}</bdi> ${uiIcon('chevron')}</button>
+      ${resume ? `<p class="resume-detail">${currentVariant(resume).name} · סט <bdi>${rowSetsOn(resume,dateToday()).length+1}/${resume.sets}</bdi></p>` : ''}
     </div>
     <div class="hero-art" aria-hidden="true"><img src="${heroPhotoURL()}" alt=""></div>
   </section>
@@ -1345,7 +1459,7 @@ function homeMarkup() {
   </div>`;
 }
 
-function rowMarkup(row) {
+function rowMarkup(row, focused = false) {
   const group = groups[row.area];
   const tags = [group.name,...row.tags];
   if (row.role) tags.push('סופר־סט · ' + row.role);
@@ -1353,62 +1467,82 @@ function rowMarkup(row) {
     `<option value="${index}"${currentVariant(row) === option ? ' selected' : ''}>${option.name}</option>`).join('');
   const partner = row.superset && screen.mode === 'area' ?
     workoutsById.get(row.workout).rows.find(other => other.superset === row.superset && other !== row) : null;
-  return `<details class="exercise ${group.tone}" data-row="${row.id}"${openedRows.has(row.id) ? ' open' : ''}>
-    <summary>
+  return `${focused ? `<article class="exercise focused-exercise ${group.tone}" data-row="${row.id}">` : `<details class="exercise ${group.tone}" data-row="${row.id}"${openedRows.has(row.id) ? ' open' : ''}>`}
+    ${focused ? '<div>' : '<summary>'}
       <span class="exercise-head">
         ${orderBadge(row)}
         <span>
-          <span class="exercise-title">${currentVariant(row).name}</span>
+          ${focused ? `<h2 class="exercise-title" tabindex="-1">${currentVariant(row).name}</h2>` : `<span class="exercise-title">${currentVariant(row).name}</span>`}
           <span class="tags">${tags.map(tag => `<span>${tag}</span>`).join('')}</span>
           <span class="previous-lift">${lastSetMarkup(row)}</span>
-          <span class="toggle-caption">פרטי התרגיל</span>
+          ${focused ? '' : '<span class="toggle-caption">פרטי התרגיל</span>'}
         </span>
         <span class="metrics">
           <span class="metric"><bdi>${row.sets}</bdi><small>סטים</small></span>
           <span class="metric"><bdi dir="ltr">${row.reps}</bdi><small>חזרות</small></span>
         </span>
       </span>
-    </summary>
+    ${focused ? '</div>' : '</summary>'}
     <div class="exercise-body">
+      ${focused ? '<div class="tracking-slot"></div><div class="focus-actions" data-focus-actions></div>' : ''}
+      ${focused ? '<details class="exercise-extra"><summary>חלופות, הדגמה והנחיות</summary>' : ''}
       ${row.variants.length > 1 ? `<button class="back" type="button" data-next-variant="${row.id}">החלפה מהירה לתרגיל הבא</button><label class="variant-label" for="variant-${row.id}">בחירת חלופה</label>
         <select class="variant-select" id="variant-${row.id}" data-variant="${row.id}">${options}</select>` : ''}
       <button class="back equipment-shortcut" type="button" data-equipment-for="${row.id}">המכשיר תפוס? בחירת חלופה לפי ציוד</button>
-      <div class="tracking-slot"></div>
+      ${focused ? '' : '<div class="tracking-slot"></div>'}
       <div class="demonstration"></div>
       ${row.note || row.cue ? `<div class="notes">
         ${row.note ? `<p data-default-note>${row.note}</p>` : ''}${row.cue ? `<p>${row.cue.replace('RIR 0–1','<bdi dir="ltr">RIR 0–1</bdi>')}</p>` : ''}
       </div>` : ''}
       ${partner ? `<button class="partner" data-partner="${partner.id}">לתרגיל ${partner.role} בסופר־סט · ${groups[partner.area].name}</button>` : ''}
+      ${focused ? '</details>' : ''}
     </div>
-  </details>`;
+  ${focused ? '</article>' : '</details>'}`;
 }
 
 function orderBadge(row) {
-  const done = rowSetsOn(row,dateToday()).length >= row.sets;
+  const done = rowComplete(row);
   return `<span class="order${done ? ' done' : ''}" aria-label="תרגיל ${row.order}${done ? ', הושלם' : ''}">${done ? '✓' : row.order}</span>`;
 }
 
-// Live summary of today's sets for this workout; hidden until the first set.
+// Show the next unfinished exercise and update the summary when today's sets change.
 function workoutSummaryMarkup(workout) {
   const date = dateToday();
   const sets = workout.rows.reduce((n,row) => n + rowSetsOn(row,date).length,0);
-  if (!sets) return '<section class="workout-summary" data-workout-summary hidden></section>';
-  const done = workout.rows.filter(row => rowSetsOn(row,date).length >= row.sets).length;
+  const pending = workout.rows.filter(row => !rowComplete(row,date));
+  const done = workout.rows.length - pending.length;
+  const next = pending[0];
   const volume = sessionVolume(workout,date);
   const before = previousSessionDate(workout,date);
-  const beforeVolume = before ? sessionVolume(workout,before) : 0;
+  const beforeIsComplete = before && workout.rows.every(row => rowComplete(row,before));
+  const beforeVolume = beforeIsComplete ? sessionVolume(workout,before) : 0;
   const bests = workout.rows.flatMap(row => row.variants.filter(option =>
     isPersonalBest(journal.lifts[row.id+':'+option.id] ?? [],date,option.id)).map(option => option.name));
-  return `<section class="workout-summary" data-workout-summary aria-live="polite">
-    <h2>האימון היום</h2>
-    <div class="summary-stats">
-      <span><strong><bdi>${done}/${workout.rows.length}</bdi></strong>תרגילים הושלמו</span>
+  return `<section class="workout-summary${next ? '' : ' is-complete'}" data-workout-summary aria-label="האימון היום">
+    <div class="workout-summary-heading"><h2>${next ? 'האימון היום' : 'האימון הושלם'}</h2><span><bdi>${done}/${workout.rows.length}</bdi> תרגילים הושלמו</span></div>
+    <progress class="workout-meter" value="${done}" max="${workout.rows.length}" aria-label="תרגילים שהושלמו היום"></progress>
+    ${next ? `<button class="next-exercise" type="button" data-next-exercise="${next.id}"><span><small>${sets ? 'התרגיל הבא' : 'התרגיל הראשון'}</small>${currentVariant(next).name}</span>${uiIcon('chevron')}</button>` : ''}
+    ${next ? `<button class="back" type="button" data-focus-row="${next.id}">מצב אימון ממוקד</button>` : ''}
+    ${sets ? `<div class="summary-stats">
       <span><strong><bdi>${sets}</bdi></strong>סטים</span>
       <span><strong><bdi>${formatNumber.format(volume)}</bdi></strong>נפח (ק״ג × חזרות)${beforeVolume
         ? `<small><bdi>${Math.round(volume/beforeVolume*100)}%</bdi> מהאימון הקודם</small>` : ''}</span>
-    </div>
+    </div>` : ''}
     ${bests.length ? `<p class="summary-bests">שיא חדש · ${bests.join(' · ')}</p>` : ''}
+    ${next ? '' : '<button class="primary-action completion-action" type="button" data-go-progress>למסך ההתקדמות</button>'}
   </section>`;
+}
+
+function focusActionsMarkup(row) {
+  const workout = workoutsById.get(row.workout);
+  const partner = row.superset && workout.rows.find(other => other !== row && other.superset === row.superset && !rowComplete(other));
+  if (!rowComplete(row)) return partner
+    ? `<button class="back" type="button" data-focus-row="${partner.id}">לתרגיל השני בסופר־סט · ${currentVariant(partner).name}</button>`
+    : '';
+  const next = partner || nextUnfinishedRow(workout,row);
+  return next
+    ? `<button class="next-exercise" type="button" data-focus-row="${next.id}"><span><small>התרגיל הבא</small>${currentVariant(next).name}</span>${uiIcon('chevron')}</button>`
+    : '<button class="next-exercise" type="button" data-exit-focus data-show-results>לסיכום האימון</button>';
 }
 
 function refreshWorkoutProgress(card,row) {
@@ -1418,6 +1552,13 @@ function refreshWorkoutProgress(card,row) {
 }
 
 function workoutMarkup(workout) {
+  const focused = workout.rows.find(row => row.id === screen.focusRow);
+  if (focused) return `<button class="back" type="button" data-exit-focus><span aria-hidden="true">→</span> רשימת התרגילים</button>
+    <header class="list-header focus-hero ${workout.tone}">
+      <span class="focus-position">תרגיל <bdi>${workout.rows.indexOf(focused)+1}/${workout.rows.length}</bdi></span>
+      <h1><bdi>${workout.name}</bdi></h1>
+    </header>
+    <section class="exercise-list" aria-label="התרגיל הנוכחי">${rowMarkup(focused,true)}</section>`;
   const mainRows = workout.rows.filter(row => !row.superset);
   const pairedRows = workout.rows.filter(row => row.superset);
   return `<button class="back" data-back><span aria-hidden="true">→</span> ${screen.fromArea ? 'חזרה לפי אזור גוף' : screen.fromEquipment ? 'חזרה לציוד הפנוי' : 'כל האימונים'}</button>
@@ -1427,10 +1568,10 @@ function workoutMarkup(workout) {
     </header>
     <section class="exercise-list" aria-label="סדר התרגילים">
       ${workoutSummaryMarkup(workout)}
-      ${mainRows.map(rowMarkup).join('')}
+      ${mainRows.map(row => rowMarkup(row)).join('')}
       ${pairedRows.length ? `<section class="superset" aria-labelledby="superset-heading">
         <h2 id="superset-heading">סופר־סט ידיים · ${pairedRows[0].sets} סבבים</h2>
-        ${pairedRows.map(rowMarkup).join('')}
+        ${pairedRows.map(row => rowMarkup(row)).join('')}
       </section>` : ''}
     </section>`;
 }
@@ -1442,7 +1583,7 @@ function areaMarkup() {
     const matches = workout.rows.filter(row => row.area === area);
     if (!matches.length) return '';
     return `<section class="exercise-section ${workout.tone}">
-      <h2><bdi>${workout.name}</bdi></h2><div class="exercise-list">${matches.map(rowMarkup).join('')}</div>
+      <h2><bdi>${workout.name}</bdi></h2><div class="exercise-list">${matches.map(row => rowMarkup(row)).join('')}</div>
     </section>`;
   }).join('');
   return `<header class="list-header"><h1>לפי אזור גוף</h1><p>תרגילים מקובצים לפי האימון שבו הם מופיעים</p></header>
@@ -1711,6 +1852,11 @@ function render(targetRow, focusSelector) {
 
   for (const card of main.querySelectorAll('[data-row]')) {
     const row = rowsById.get(card.dataset.row);
+    if (card.matches('article')) {
+      renderTracking(card,row);
+      renderDemonstration(card,row);
+      continue;
+    }
     if (card.open) {
       renderTracking(card,row);
       renderDemonstration(card,row);
@@ -1741,8 +1887,25 @@ main.addEventListener('click',event => {
   const {area:region,partner} = button.dataset;
   const workout = button.dataset.workout ?? button.dataset.resumeWorkout;
   if (workout) {
-    navigate({mode:'workout',id:workout});
-    main.querySelector('[data-back]').focus({preventScroll:true});
+    const focusRow = button.dataset.resumeRow;
+    navigate({mode:'workout',id:workout,focusRow});
+    if (!focusRow) main.querySelector('[data-back]').focus({preventScroll:true});
+  } else if (button.dataset.focusRow) {
+    navigate({...screen,focusRow:button.dataset.focusRow});
+  } else if ('exitFocus' in button.dataset) {
+    const rowId = screen.focusRow;
+    const destination = {...screen,focusRow:undefined};
+    if ('showResults' in button.dataset) {
+      navigate(destination);
+      const result = main.querySelector('.completion-action');
+      result?.focus();
+    } else navigate(destination,rowId);
+  } else if (button.dataset.nextExercise) {
+    const card = main.querySelector(`[data-row="${button.dataset.nextExercise}"]`);
+    if (!card) return;
+    card.open = true;
+    card.querySelector('summary').focus({preventScroll:true});
+    card.scrollIntoView({block:'start'});
   } else if ('back' in button.dataset) {
     const previousWorkout = screen.id;
     if (screen.fromArea || screen.fromEquipment) {
@@ -1767,6 +1930,7 @@ main.addEventListener('change',event => {
   const card = event.target.closest('[data-row]');
   card.querySelector('.exercise-title').textContent = currentVariant(row).name;
   card.querySelector('.previous-lift').innerHTML = lastSetMarkup(row);
+  refreshWorkoutProgress(card,row);
   renderTracking(card,row);
   renderDemonstration(card,row);
 });
@@ -1967,8 +2131,11 @@ function loadFormMarkup(row,option,date) {
   const previous = exerciseHistory(option.id).filter(r => r.date < date).at(-1);
   const guess = nextSetGuess([...(previous ? [previous] : []),...(done.length ? [{date,sets:done}] : [])],date);
   const spec = loadSpec(option.id);
+  const plannedDone = rowSetsOn(row,date).length;
+  const isFocused = screen.focusRow === row.id;
+  const setNumber = isFocused ? plannedDone+1 : done.length+1;
   return `<form class="tracking-form" data-log-load="${key}">
-    <div class="form-heading"><h3>סטים · <bdi>${done.length}/${row.sets}</bdi></h3>${exerciseHistory(option.id).length ? `<button type="button" class="text-button" data-progress-key="${key}">היסטוריה</button>` : ''}</div>
+    <div class="form-heading"><h3>סטים · <bdi>${isFocused ? plannedDone : done.length}/${row.sets}</bdi></h3>${exerciseHistory(option.id).length ? `<button type="button" class="text-button" data-progress-key="${key}">היסטוריה</button>` : ''}</div>
     ${previous ? `<p class="saved-detail">פעם שעברה (${displayDate(previous.date)}): ${setsText(previous)} ${spec.axis}</p>` : ''}
     ${done.length ? `<ol class="set-list">${done.map((set,i) => `<li><span>סט ${i+1}</span>
       <bdi dir="ltr">${formatNumber.format(set.weight)}${set.reps ? ' × ' + set.reps : ''}</bdi>
@@ -1977,7 +2144,7 @@ function loadFormMarkup(row,option,date) {
       <label>${spec.field}<input name="weight" type="number" min="0" max="1500" step="any" inputmode="decimal" required value="${guess?.weight ?? ''}"></label>
       <label>חזרות<input name="reps" type="number" min="1" max="999" step="1" inputmode="numeric" required value="${guess?.reps ?? ''}"></label>
       <label>תאריך<input name="date" type="date" required max="${dateToday()}" value="${date}"></label>
-      <button class="primary-action" type="submit">שמירת סט ${done.length+1}</button>
+      <button class="primary-action" type="submit">${isFocused && plannedDone >= row.sets ? 'הוספת סט נוסף' : `שמירת סט ${setNumber}`}</button>
     </div>
     ${spec.note ? `<p class="saved-detail">${spec.note}</p>` : ''}
     <p class="form-message" role="status"></p>
@@ -1985,7 +2152,17 @@ function loadFormMarkup(row,option,date) {
 }
 
 function renderTracking(card,row,date = dateToday()) {
-  card.querySelector('.tracking-slot').innerHTML = loadFormMarkup(row,currentVariant(row),date);
+  const option = currentVariant(row);
+  const slot = card.querySelector('.tracking-slot');
+  const wasOpen = slot.querySelector('[data-inline-trend]')?.open;
+  const history = exerciseHistory(option.id).slice(-8);
+  slot.innerHTML = loadFormMarkup(row,option,date) + (history.length >= 2
+    ? `<details class="history inline-trend" data-inline-trend="${row.id}"${wasOpen ? ' open' : ''}><summary>מגמת משקל · ${history.length} אימונים</summary>
+        <p class="saved-detail">${trendText(history,loadSpec(option.id).axis)}</p>
+        ${chartMarkup('inline',history)}${historyMarkup(history,true)}
+      </details>` : '');
+  const actions = card.querySelector('[data-focus-actions]');
+  if (actions) actions.innerHTML = focusActionsMarkup(row);
   const notes = card.querySelector('.notes');
   if (notes) {
     const note = notes.querySelector('[data-default-note]');
@@ -1993,6 +2170,13 @@ function renderTracking(card,row,date = dateToday()) {
     notes.hidden = Boolean(note?.hidden && !row.cue);
   }
 }
+
+main.addEventListener('toggle',event => {
+  const panel = event.target;
+  if (!panel.matches('[data-inline-trend][open]') || !panel.isConnected) return;
+  const option = currentVariant(rowsById.get(panel.dataset.inlineTrend));
+  drawChart(panel.querySelector('canvas'),exerciseHistory(option.id).slice(-8),loadSpec(option.id).axis,'#28674f');
+},true);
 
 function trendText(records,unit) {
   if (records.length < 2) return 'נדרשות לפחות שתי רשומות להצגת שינוי';
@@ -2236,9 +2420,11 @@ restBar.className = 'rest-bar';
 restBar.hidden = true;
 restBar.setAttribute('role','timer');
 restBar.innerHTML = `<span>מנוחה</span><bdi dir="ltr" data-rest-time></bdi>
-  <button type="button" data-rest-add>+30 שנ׳</button><button type="button" data-rest-stop>סיום</button>`;
+  <button type="button" data-rest-add>+30 שנ׳</button><button type="button" data-rest-stop>סיום</button>
+  <span class="rest-meter" aria-hidden="true"></span>`;
 document.body.append(restBar);
 let restEnd = 0;
+let restDuration = 0;
 let restTick = 0;
 
 // Heavy sets (bottom of rep range up to 8) get longer rest.
@@ -2249,6 +2435,7 @@ function restSeconds(row) {
 // ponytail: deadline-based, so a backgrounded tab shows the right time on return.
 // No alert while the screen is off; that needs a service worker with notifications.
 function startRest(seconds) {
+  restDuration = seconds;
   restEnd = Date.now() + seconds*1000;
   restBar.hidden = false;
   clearInterval(restTick);
@@ -2264,6 +2451,7 @@ function updateRest() {
     return;
   }
   restBar.querySelector('[data-rest-time]').textContent = Math.floor(left/60) + ':' + String(left%60).padStart(2,'0');
+  restBar.style.setProperty('--rest-ratio', Math.min(1,left/restDuration));
 }
 
 function stopRest() {
@@ -2274,6 +2462,7 @@ function stopRest() {
 restBar.addEventListener('click',event => {
   if (event.target.closest('[data-rest-add]')) {
     restEnd += 30000;
+    restDuration += 30;
     updateRest();
   } else if (event.target.closest('[data-rest-stop]')) stopRest();
 });
@@ -2923,7 +3112,7 @@ main.addEventListener('click',event => {
   if (!button) return;
   if (button.dataset.returnRow) {
     const row = rowsById.get(button.dataset.returnRow);
-    if (row) navigate({mode:'workout',id:row.workout},row.id);
+    if (row) returnToTraining(row);
     return;
   }
   if (button.dataset.nextVariant) {
@@ -2939,7 +3128,7 @@ main.addEventListener('click',event => {
     equipmentArea = row.area;
     referenceRow = row.id;
     catalogQuery = '';
-    navigate({mode:'equipment'});
+    navigate({mode:'equipment',returnTo:screen});
   }
   if (button.dataset.quickSetup) {
     setupFilter = button.dataset.quickSetup;
@@ -2955,7 +3144,7 @@ main.addEventListener('click',event => {
     const option = matchingKey ? validLifts.get(matchingKey).option : adoptCatalogOption(row,entry);
     if (!option) return;
     pickVariant(row,row.variants.indexOf(option));
-    navigate({mode:'workout',id:row.workout,fromEquipment:true},row.id);
+    returnToTraining(row);
     return;
   }
   if (button.dataset.openOption) {
@@ -2965,6 +3154,12 @@ main.addEventListener('click',event => {
     navigate({mode:'workout',id:match.row.workout,fromEquipment:true},match.row.id);
   }
 });
+
+function returnToTraining(row) {
+  const destination = screen.returnTo ?? {mode:'workout',id:row.workout};
+  navigate(destination,destination.focusRow ? undefined : row.id);
+  main.querySelector(`[data-row="${row.id}"] [name="weight"]`)?.focus();
+}
 
 main.addEventListener('change',event => {
   const field = event.target;
