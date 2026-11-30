@@ -270,6 +270,8 @@ summary::-webkit-details-marker { display:none; }
 .history summary::after { content:'+'; float:left; }
 .history[open] summary::after { content:'−'; }
 .history table { width:100%; border-collapse:collapse; font-size:.84rem; text-align:right; }
+.workout-history-table { width:100%; border-collapse:collapse; text-align:right; font-size:.88rem; }
+.workout-history-table th,.workout-history-table td { padding:8px 5px; border-bottom:1px solid #dfe7dd; vertical-align:top; }
 .history th,.history td { padding:6px 9px; border-top:1px solid #dee7dc; }
 .trend-chart { display:block; width:100%; height:190px; border-radius:9px; background:#f4f8f3; margin-top:9px; }
 .backup-card { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:7px; margin-top:12px; }
@@ -1800,6 +1802,7 @@ function upsert(records,record) {
 
 function normalizeJournal(raw) {
   if (!raw || raw.version !== 1) throw new Error('Unknown journal format');
+  restoreCatalogVariants(raw);
   const body = Array.isArray(raw.body) ? raw.body.reduce((records,entry) =>
     entry && validDate(entry.date) && numberIn(entry.weight,1,700) ?
       upsert(records,{date:entry.date,weight:entry.weight}) : records,[]) : [];
@@ -2003,6 +2006,18 @@ function chartMarkup(series,records) {
     : '';
 }
 
+function workoutHistory() {
+  return workouts.flatMap(workout => {
+    const dates = new Set(workout.rows.flatMap(row => row.variants.flatMap(option =>
+      (journal.lifts[row.id + ':' + option.id] ?? []).map(record => record.date))));
+    return [...dates].map(date => {
+      const finished = workout.rows.filter(row => rowSetsOn(row,date).length >= row.sets).length;
+      const sets = workout.rows.reduce((count,row) => count + rowSetsOn(row,date).length,0);
+      return {workoutId:workout.id,date,finished,total:workout.rows.length,sets,complete:finished === workout.rows.length};
+    });
+  }).sort((a,b) => b.date.localeCompare(a.date) || a.workoutId.localeCompare(b.workoutId));
+}
+
 function progressMarkup() {
   const loggedKeys = [...validLifts.keys()].filter(key => journal.lifts[key]?.length);
   if (!loggedKeys.includes(progressKey)) progressKey = loggedKeys[0] ?? '';
@@ -2017,12 +2032,18 @@ function progressMarkup() {
   const records = selected ? journal.lifts[progressKey] : [];
   const spec = selected ? loadSpec(selected.option.id) : null;
   const sessions = Object.values(journal.lifts).reduce((sum,list)=>sum+list.length,0);
+  const workoutSessions = workoutHistory();
   return `<header class="list-header progress-hero"><h1>ההתקדמות שלי</h1><p>מדידות גוף ומשקלי עבודה לאורך זמן</p></header>
     <div class="stat-grid">
       <div class="stat-card">${uiIcon('weight')}<span>משקל גוף אחרון</span><strong>${current ? `<bdi>${formatNumber.format(current.weight)}</bdi> ק״ג` : '—'}</strong>${current ? `<small>${displayDate(current.date)}</small>` : ''}</div>
       <div class="stat-card">${uiIcon('height')}<span>גובה</span><strong>${journal.height ? `<bdi>${formatNumber.format(journal.height)}</bdi> ס״מ` : '—'}</strong></div>
-      <div class="stat-card">${uiIcon('chart')}<span>רישומי אימון</span><strong><bdi>${sessions}</bdi></strong><small>${loggedKeys.length} גרסאות תרגיל</small></div>
+      <div class="stat-card">${uiIcon('chart')}<span>אימונים שתועדו</span><strong><bdi>${workoutSessions.length}</bdi></strong><small>${sessions} רישומי תרגיל</small></div>
     </div>
+    <section class="progress-card" aria-labelledby="workout-history-title">
+      <h2 id="workout-history-title">היסטוריית אימונים</h2>
+      <p class="saved-detail">מחושבת מתוך הסטים שנשמרו לכל אימון ותאריך במכשיר הזה.</p>
+      ${workoutSessions.length ? `<table class="workout-history-table"><thead><tr><th>תאריך</th><th>אימון</th><th>מצב</th><th>סטים</th></tr></thead><tbody>${workoutSessions.slice(0,20).map(session => `<tr><td>${displayDate(session.date)}</td><td><bdi>${workoutsById.get(session.workoutId).name}</bdi></td><td>${session.complete ? 'הושלם' : `תועד חלקית (${session.finished}/${session.total})`}</td><td>${session.sets}</td></tr>`).join('')}</tbody></table>${workoutSessions.length > 20 ? '<p class="saved-detail">מוצגים 20 האימונים האחרונים.</p>' : ''}` : '<p class="empty-line">אימונים יופיעו כאן לאחר שמירת סטים.</p>'}
+    </section>
     <div class="progress-grid">
       <section class="progress-card" aria-labelledby="body-title">
         <h2 id="body-title">מדידות גוף</h2>
@@ -2680,8 +2701,6 @@ for (const [rowId,ids] of Object.entries(catalogAlternatives)) {
     validLifts.set(row.id + ':' + option.id,{row,option});
   }
 }
-journal = readJournal();
-
 const catalog = new Map();
 for (const [key,{row,option}] of validLifts) {
   // Both slots use the same straight-bar pushdown and the same photographs.
@@ -2700,10 +2719,36 @@ for (const option of extraExercises) {
 }
 const openCatalogCards = new Set();
 
+function adoptCatalogOption(row,entry) {
+  if (!row || !entry || row.area !== entry.area) return null;
+  const existing = row.variants.find(option => option.id === entry.option.id);
+  if (existing) return existing;
+  const target = entry.option.target ?? targetsByVariant[entry.option.id] ?? targetsByRow[entry.row?.id];
+  const option = {...entry.option,target};
+  row.variants.push(option);
+  validLifts.set(row.id + ':' + option.id,{row,option});
+  return option;
+}
+
+function restoreCatalogVariants(raw) {
+  const refs = Object.entries(raw.choices ?? {}).map(([row,id]) => [row,id]);
+  for (const key of Object.keys(raw.lifts ?? {})) {
+    const match = /^([\w-]+):(\w+)$/.exec(key);
+    if (match) refs.push([match[1],match[2]]);
+  }
+  for (const [rowId,optionId] of refs) {
+    const row = rowsById.get(rowId);
+    if (!row || row.variants.some(option => option.id === optionId)) continue;
+    const entry = [...catalog.values()].find(item => item.option.id === optionId);
+    adoptCatalogOption(row,entry);
+  }
+}
+journal = readJournal();
+
 function compatibleAlternatives(row, setup) {
   if (!row) return [];
   return equipmentMatches(setup,row.area).filter(entry =>
-    entry.option.id !== currentVariant(row).id && entry.keys.some(key => validLifts.get(key).row === row));
+    !entry.keys.some(key => validLifts.get(key).row === row && validLifts.get(key).option.id === currentVariant(row).id) && entry.option.id !== currentVariant(row).id);
 }
 
 function equipmentMatches(setup,region) {
@@ -2723,9 +2768,9 @@ function catalogCard(entry) {
       <span class="catalog-muscle">${primary}</span>
     </summary>
     <div class="exercise-body">
-      ${keys.length ? `<div class="catalog-actions">${keys.filter(key => !referenceRow || validLifts.get(key).row.id === referenceRow).map(key => {
+      ${referenceRow ? `<div class="catalog-actions"><button class="back" data-adopt-option="${id}">בחירת החלופה לאימון</button>${sameSlot ? '' : '<p class="saved-detail">אותה קבוצת שרירים, ייתכן שהתנועה שונה. בדוק את פרטי התרגיל.</p>'}</div>` : keys.length ? `<div class="catalog-actions">${keys.map(key => {
         const slot = validLifts.get(key).row;
-        return `<button class="back" data-open-option="${key}">${referenceRow ? 'בחירת החלופה לאימון' : `בחירה באימון <bdi>${workoutsById.get(slot.workout).name}</bdi>`}</button>`;
+        return `<button class="back" data-open-option="${key}">בחירה באימון <bdi>${workoutsById.get(slot.workout).name}</bdi></button>`;
       }).join('')}</div>` : ''}
       <div class="demonstration"></div>
     </div>
@@ -2820,7 +2865,7 @@ function equipmentMarkup() {
   const related = rowsById.get(referenceRow);
   const searchValue = catalogQuery.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   const popular = ['cableBar','rope','benchDb','dumbbells'];
-  return `<header class="list-header equipment-hero"><h1>${related ? 'בחירת חלופה' : 'קטלוג התרגילים'}</h1><p>${related ? 'חלופות לתנועה דומה. בחר ציוד פנוי ופתח תרגיל לפרטים.' : 'מצא תרגיל לפי שם, אזור גוף או ציוד פנוי'}</p></header>
+  return `<header class="list-header equipment-hero"><h1>${related ? 'בחירת חלופה' : 'קטלוג התרגילים'}</h1><p>${related ? 'בחר ציוד פנוי ופתח תרגיל לפרטים. תחילה מוצגות החלופות ששויכו לתרגיל שלך.' : 'מצא תרגיל לפי שם, אזור גוף או ציוד פנוי'}</p></header>
     <div class="equipment-controls progress-card">
       <div class="catalog-search-label">
         <label class="picker-label" for="catalog-query">חיפוש תרגיל</label>
@@ -2888,6 +2933,17 @@ main.addEventListener('click',event => {
     if (!referenceRow) equipmentArea = 'all';
     rememberScroll();
     render(undefined,`[data-quick-setup="${setupFilter}"]`);
+  }
+  if (button.dataset.adoptOption) {
+    const row = rowsById.get(referenceRow);
+    const entry = catalog.get(button.dataset.adoptOption);
+    if (!row || !entry) return;
+    const matchingKey = entry.keys.find(key => validLifts.get(key).row === row);
+    const option = matchingKey ? validLifts.get(matchingKey).option : adoptCatalogOption(row,entry);
+    if (!option) return;
+    pickVariant(row,row.variants.indexOf(option));
+    navigate({mode:'workout',id:row.workout,fromEquipment:true},row.id);
+    return;
   }
   if (button.dataset.openOption) {
     const match = validLifts.get(button.dataset.openOption);

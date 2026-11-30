@@ -1,7 +1,7 @@
 // Offline support. Stale-while-revalidate: the app opens instantly from cache (also with no signal
 // in the gym) and refreshes the cache in the background.
 // ponytail: a new version shows on the launch after the one that downloaded it.
-const CACHE = 'gym-tracker-v6';
+const CACHE = 'gym-tracker-v7';
 const SHELL = ['./', './body-muscles.umd.min.js', './shoulder-side-reference.png', './musclemap-data.js', './musclemap-front.webp', './musclemap-back.webp', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

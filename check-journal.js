@@ -25,7 +25,7 @@ function boot(store, {broken = false} = {}) {
   vm.createContext(ctx);
   vm.runInContext(script + `;globalThis.T = {saveJournal, normalizeJournal, withSet, withoutSet, nextSetGuess,
     restSeconds, rowsById, workoutsById, isPersonalBest, sessionVolume, previousSessionDate, rowSetsOn,
-    backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
+    backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, adoptCatalogOption, catalog, catalogCard, setReference(id) { referenceRow = id; }, workoutHistory, progressMarkup, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
   return ctx.T;
 }
 
@@ -139,9 +139,34 @@ const app = boot({});
 const plain = value => JSON.parse(JSON.stringify(value)); // vm objects -> comparable plain objects
 const D1 = '2026-11-20', D2 = '2026-11-24';
 
-// Alternatives are explicitly matched to the movement and can be filtered by equipment.
+// Saved sets reconstruct distinct workout sessions, even with alternatives and old unknown records.
 {
-  const a = boot({});
+  const store = {};
+  const a = boot(store);
+  const pull = a.workoutsById.get('pull');
+  a.saveJournal(state => {
+    for (const row of pull.rows) {
+      const option = row.variants[0];
+      let records = [];
+      for (let n = 0; n < row.sets; n++) records = a.withSet(records,D2,{weight:10,reps:8},option.id);
+      state.lifts[row.id + ':' + option.id] = records;
+    }
+    state.lifts['incline-db:inclineDb'] = a.withSet([],D2,{weight:10,reps:8},'inclineDb');
+    state.lifts['unknown:exercise'] = [{date:D2,weight:10,reps:8}];
+  });
+  const sessions = plain(a.workoutHistory());
+  assert.equal(sessions.length,2);
+  assert.equal(sessions.find(item=>item.workoutId==='pull').complete,true);
+  assert.equal(sessions.find(item=>item.workoutId==='push').complete,false);
+  assert.match(a.progressMarkup(), /היסטוריית אימונים/);
+  assert.match(a.progressMarkup(), /Pull/);
+  assert.deepEqual(plain(boot(store).workoutHistory()),sessions);
+}
+
+// Catalog choices can be selected and restored, even if not originally mapped to the row.
+{
+  const store = {};
+  const a = boot(store);
   const french = a.rowsById.get('french');
   assert.ok(a.compatibleAlternatives(french, 'cableBar').some(entry => entry.id === 'lyingCableTriNew'));
   assert.ok(!a.compatibleAlternatives(french, 'cableBar').some(entry => entry.id === 'highCableCurlNew'));
@@ -150,6 +175,20 @@ const D1 = '2026-11-20', D2 = '2026-11-24';
   assert.ok(a.rowsById.get('french').variants.some(option => option.id === 'lyingCableTriNew'));
   const restored = boot({[KEY]: JSON.stringify({version:1, choices:{french:'lyingCableTriNew'}})});
   assert.equal(restored.journal.choices.french, 'lyingCableTriNew');
+  const row = a.rowsById.get('incline-curl');
+  const choice = a.catalog.get('highCableCurlNew');
+  assert.ok(a.compatibleAlternatives(row,'cableBar').some(entry => entry.id === choice.id));
+  a.setReference(row.id);
+  assert.match(a.catalogCard(choice), /data-adopt-option="highCableCurlNew"/);
+  assert.ok(a.adoptCatalogOption(row,choice));
+  assert.equal(a.adoptCatalogOption(row,a.catalog.get('lyingCableTriNew')),null);
+  a.saveJournal(state => {
+    state.choices[row.id] = choice.option.id;
+    state.lifts[row.id+':'+choice.option.id] = a.withSet([],D2,{weight:10,reps:8},choice.option.id);
+  });
+  const reloaded = boot(store);
+  assert.equal(reloaded.journal.choices[row.id],choice.option.id);
+  assert.ok(reloaded.rowsById.get(row.id).variants.some(option => option.id === choice.option.id));
 }
 
 // 6. A pre-sets record (one weight per day) becomes set 1 when another set is added that day.
