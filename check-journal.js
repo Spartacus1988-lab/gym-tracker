@@ -25,8 +25,73 @@ function boot(store, {broken = false} = {}) {
   vm.createContext(ctx);
   vm.runInContext(script + `;globalThis.T = {saveJournal, normalizeJournal, withSet, withoutSet, nextSetGuess,
     restSeconds, rowsById, workoutsById, isPersonalBest, sessionVolume, previousSessionDate, rowSetsOn,
-    backupReminderMarkup, dateToday, get journal() { return journal; }}`, ctx);
+    backupReminderMarkup, dateToday, nextVariantIndex, muscleMapProfile, muscleProfiles, extraExercises, demoVideos, rows, focusedViewBox, shoulderRegions, renderShoulderSide, equipmentMatches, compatibleAlternatives, photoURL, visualMuscleGroups, get journal() { return journal; }}`, ctx);
   return ctx.T;
+}
+
+// Detailed illustrations preserve the muscle target and regional emphasis.
+{
+  const app = boot({});
+  assert.ok(app.visualMuscleGroups('upperChest').groups.includes('CHEST'));
+  assert.equal(app.visualMuscleGroups('upperChest').focus, 'upper');
+  assert.equal(app.visualMuscleGroups('lowerChest').focus, 'lower');
+  assert.ok(app.visualMuscleGroups('hamstrings').groups.includes('HAMSTRINGS'));
+  assert.equal(app.visualMuscleGroups('rotate').groups.length, 0);
+  const artContext = {};
+  vm.createContext(artContext);
+  const art = vm.runInContext(fs.readFileSync(`${__dirname}/musclemap-data.js`, 'utf8') + '\nMUSCLE_ART;', artContext);
+  for (const key of Object.keys(app.muscleProfiles)) {
+    if (app.shoulderRegions(key).length || key === 'rotate') continue;
+    const profile = app.visualMuscleGroups(key);
+    for (const group of profile.groups) {
+      assert.ok(art[profile.view].some(path => path.group === group), `Missing detailed illustration: ${key}/${group}`);
+    }
+    assert.ok(profile.groups.length, `Missing muscle groups: ${key}`);
+  }
+}
+
+// The focused map crops around the target and deltoid heads use a side view.
+{
+  const app = boot({});
+  const box = app.focusedViewBox([{x:10,y:20,width:4,height:5}], 2);
+  assert.deepEqual(Array.from(box), [8,18,8,9]);
+  assert.deepEqual(Array.from(app.shoulderRegions('frontDelt')), ['front']);
+  assert.deepEqual(Array.from(app.shoulderRegions('sideDelt')), ['side']);
+  assert.deepEqual(Array.from(app.shoulderRegions('rearDelt')), ['back']);
+  assert.deepEqual(Array.from(app.shoulderRegions('shoulderPress')), ['front','side']);
+  assert.deepEqual(Array.from(app.shoulderRegions('rotate')), []);
+  assert.equal(app.focusedViewBox([]), null);
+  const target = {innerHTML:''};
+  app.renderShoulderSide(target, ['side']);
+  assert.ok(target.innerHTML.includes('shoulder-side-reference.png'));
+  assert.ok(!target.innerHTML.includes('<rect'));
+  assert.ok(target.innerHTML.includes('החלק הצידי'));
+}
+
+// New cable and abdominal movements must include demonstrations and two poses.
+{
+  const app = boot({});
+  for (const id of ['cablePreacherNew','highCableCurlNew','lyingCableCurlNew','lyingCableTriNew','inclineCableTriNew','lowCableTriNew','cableWristNew','cableReverseNew','seatedCableCrunchNew','crossCrunchNew','declineReverseNew','benchLegRaiseNew','jackknifeNew']) {
+    assert.ok(app.extraExercises.some(option => option.id === id), `Missing exercise: ${id}`);
+    assert.match(app.demoVideos[id], /^[\w-]{11}$/);
+    const media = html.match(new RegExp(`<script[^>]+id="media-${id}"[^>]*>(.*?)</script>`));
+    assert.equal(JSON.parse(media[1]).frames.length, 2);
+  }
+  assert.ok(app.equipmentMatches('cableBar','biceps').some(entry => entry.id === 'cablePreacherNew'));
+  assert.ok(app.equipmentMatches('declineBench','abs').some(entry => entry.id === 'declineReverseNew'));
+  assert.ok(!app.equipmentMatches('flatBench','abs').some(entry => entry.id === 'declineReverseNew'));
+  assert.ok(app.photoURL('/9j/example').startsWith('data:image/jpeg;base64,'));
+  assert.ok(app.photoURL('UklGexample').startsWith('data:image/webp;base64,'));
+}
+
+// A newly added catalog item or workout variant must not silently lose media.
+{
+  const app = boot({});
+  const options = [...app.rows.flatMap(row => row.variants), ...app.extraExercises];
+  for (const option of options) {
+    assert.match(app.demoVideos[option.id], /^[\w-]{11}$/, `Missing video: ${option.id}`);
+    assert.ok(html.includes(`id="media-${option.id}"`) || ['barsKnees','barsLegs'].includes(option.id), `Missing images: ${option.id}`);
+  }
 }
 
 const saveHeight = app => app.saveJournal(state => { state.height = 180; });
@@ -73,6 +138,19 @@ assert.equal(saveHeight(boot({}, {broken: true})), false);
 const app = boot({});
 const plain = value => JSON.parse(JSON.stringify(value)); // vm objects -> comparable plain objects
 const D1 = '2026-11-20', D2 = '2026-11-24';
+
+// Alternatives are explicitly matched to the movement and can be filtered by equipment.
+{
+  const a = boot({});
+  const french = a.rowsById.get('french');
+  assert.ok(a.compatibleAlternatives(french, 'cableBar').some(entry => entry.id === 'lyingCableTriNew'));
+  assert.ok(!a.compatibleAlternatives(french, 'cableBar').some(entry => entry.id === 'highCableCurlNew'));
+  assert.ok(a.compatibleAlternatives(a.rowsById.get('crunch'), 'rope').some(entry => entry.id === 'seatedCableCrunchNew'));
+  assert.equal(a.compatibleAlternatives(french, 'unknown').length, 0);
+  assert.ok(a.rowsById.get('french').variants.some(option => option.id === 'lyingCableTriNew'));
+  const restored = boot({[KEY]: JSON.stringify({version:1, choices:{french:'lyingCableTriNew'}})});
+  assert.equal(restored.journal.choices.french, 'lyingCableTriNew');
+}
 
 // 6. A pre-sets record (one weight per day) becomes set 1 when another set is added that day.
 {
@@ -172,3 +250,43 @@ const set = (weight, reps) => ({weight, reps});
 }
 
 console.log('journal checks passed');
+
+// A busy machine can be skipped without losing the current exercise history.
+{
+  const app = boot({});
+  const row = app.rowsById.get('fly');
+  assert.equal(app.nextVariantIndex(row, row.variants[0]), 1);
+  assert.equal(app.nextVariantIndex(row, row.variants.at(-1)), 0);
+}
+
+// Every exercise target has an anatomical diagram and specific regions.
+{
+  const app = boot({});
+  for (const key of Object.keys(app.muscleProfiles)) {
+    const profile = app.muscleMapProfile(key);
+    assert.ok(profile && profile.groups.length, `Missing muscle map: ${key}`);
+  }
+  assert.ok(app.muscleMapProfile('upperChest').groups.includes('chest-upper'));
+  assert.ok(app.muscleMapProfile('calfSeated').groups.includes('calves-soleus'));
+  const library = {};
+  vm.createContext(library);
+  vm.runInContext(fs.readFileSync(`${__dirname}/body-muscles.umd.min.js`, 'utf8'), library);
+  for (const key of Object.keys(app.muscleProfiles)) {
+    const profile = app.muscleMapProfile(key);
+    const muscles = profile.view === 'FRONT' ? library.BodyMuscles.FRONT_MUSCLES : library.BodyMuscles.BACK_MUSCLES;
+    for (const group of profile.groups) {
+      assert.ok(muscles.some(m => m.id === group || m.id === group + '-left' || m.id === group + '-right'), `Unknown diagram region: ${key}/${group}`);
+    }
+  }
+}
+
+// Newly added movements have two illustrations and a demonstration video.
+{
+  const app = boot({});
+  for (const id of ['addedInclineFly','addedFrontRaise','addedConcentration','addedDeclineTri','addedSuperman','addedAbRoller','addedSplitSquat']) {
+    assert.ok(app.extraExercises.some(option => option.id === id), `Missing exercise: ${id}`);
+    assert.match(app.demoVideos[id], /^[\w-]{11}$/);
+    const media = html.match(new RegExp(`<script[^>]+id="media-${id}"[^>]*>(.*?)</script>`));
+    assert.equal(JSON.parse(media[1]).frames.length, 2);
+  }
+}
